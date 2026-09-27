@@ -64,13 +64,16 @@ int main() {
             break;
         }
         
-        // 检查输入是否被截断（缓冲区已满且无换行符）
+        // 缓冲区已满时，读取下一字符以区分恰好达到上限和超长输入
         size_t exprLen = strlen(expression);
         if (exprLen == MAX_EXPR - 1 && expression[exprLen - 1] != '\n') {
-            printf("警告：表达式超过最大长度限制（%d字符），已截断。请缩短表达式。\n", MAX_EXPR - 1);
-            // 清空输入缓冲区中剩余的内容
-            int c;
-            while ((c = getchar()) != '\n' && c != EOF);
+            int c = getchar();
+            if (c != '\n' && c != EOF) {
+                printf("错误：表达式超过最大长度限制（%d字符），未计算。请缩短表达式。\n", MAX_EXPR - 1);
+                // 丢弃整条超长输入，避免计算截断后的表达式或污染历史记录
+                while ((c = getchar()) != '\n' && c != EOF);
+                continue;
+            }
         }
         // 去除换行符
         expression[strcspn(expression, "\n")] = 0;
