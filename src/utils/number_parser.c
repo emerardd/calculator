@@ -3,9 +3,7 @@
 // 修改getNumber函数签名以支持错误处理
 CalcError getNumberWithError(const char** expr, double* result) {
     double number = 0;
-    double decimal = 0.1;
     int hasDecimal = 0;
-    int decimalCount = 0;
     int digitCount = 0;
     int hasDigit = 0;
     int hasExponent = 0;
@@ -53,12 +51,12 @@ CalcError getNumberWithError(const char** expr, double* result) {
                 return CALC_ERROR_POS("指数部分必须是整数", *expr - start);
             }
             while (isdigit(**expr)) {
-                exponent = exponent * 10 + (**expr - '0');
-                // 根据指数符号分别检查上溢和下溢
-                if (exponentSign > 0 && exponent > 308) { // 正指数过大，会溢出
-                    return CALC_ERROR_POS("数字太大", *expr - start);
+                if (exponentSign > 0) {
+                    exponent = exponent * 10 + (**expr - '0');
+                    if (exponent > 308) {
+                        return CALC_ERROR_POS("数字太大", *expr - start);
+                    }
                 }
-                // 负指数超过324会下溢到0，但这是可接受的，不需要报错
                 (*expr)++;
             }
             
@@ -74,13 +72,7 @@ CalcError getNumberWithError(const char** expr, double* result) {
             break;  // 指数部分结束后退出循环
         } else {
             hasDigit = 1;
-            if (hasDecimal) {
-                if (decimalCount < PRECISION) {
-                    number = number + (**expr - '0') * decimal;
-                    decimal *= 0.1;
-                    decimalCount++;
-                }
-            } else {
+            if (!hasDecimal) {
                 digitCount++;
                 if (digitCount > MAX_INTEGER_DIGITS) {  // 防止整数部分过长
                     return CALC_ERROR_POS("数字太大", *expr - start);
@@ -99,13 +91,16 @@ CalcError getNumberWithError(const char** expr, double* result) {
         return CALC_ERROR_POS("无效的数字格式", 0);
     }
     
-    // 应用指数
-    if (hasExponent) {
-        double scale = pow(10.0, exponentSign * exponent);
-        if (isinf(scale) || isinf(number * scale)) {
+    // 语法检查后一次转换整个小数或科学计数法字面量；显示精度不参与计算。
+    if (hasDecimal || hasExponent) {
+        char* end;
+        number = strtod(start, &end);
+        if (end != *expr) {
+            return CALC_ERROR_POS("无效的数字格式", end - start);
+        }
+        if (isinf(number)) {
             return CALC_ERROR_POS("数字太大", *expr - start);
         }
-        number *= scale;
     }
     
     *result = number;

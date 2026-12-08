@@ -32,8 +32,8 @@ int isCloseToInteger(double value, int64_t* intValue) {
     // 四舍五入到最接近的整数
     double rounded = round(value);
     
-    // 检查是否在 int64_t 范围内，防止转换溢出
-    if (rounded > (double)INT64_MAX || rounded < (double)INT64_MIN) {
+    // INT64_MAX 转为 double 时会舍入到 2^63，所以使用精确的半开区间 [-2^63, 2^63)。
+    if (rounded < -0x1p63 || rounded >= 0x1p63) {
         return 0;
     }
     
