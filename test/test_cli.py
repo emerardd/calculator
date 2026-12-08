@@ -1,4 +1,4 @@
-"""CLI input-length regressions. Run with a compiled calculator executable."""
+"""CLI regressions. Run with a compiled calculator executable."""
 
 import pathlib
 import subprocess
@@ -9,13 +9,19 @@ import unittest
 EXECUTABLE = pathlib.Path(sys.argv.pop(1)).resolve()
 
 
-class InputLengthTests(unittest.TestCase):
+class CalculatorCliTests(unittest.TestCase):
     def run_calculator(self, text):
         result = subprocess.run(
             [str(EXECUTABLE)], input=text, capture_output=True,
             encoding="utf-8", timeout=5, check=True,
         )
         return result.stdout
+
+    def test_signed_int64_boundaries_in_arithmetic(self):
+        for expression, expected in [("(2^63)/(2^62)", 2), ("((-2)^63)/(2^62)", -2)]:
+            with self.subTest(expression=expression):
+                output = self.run_calculator(expression + "\nq\n")
+                self.assertIn(f"{expression} = {expected}\n", output)
 
     def test_overlong_input_is_not_evaluated_or_saved(self):
         expression = "1" + " " * 98 + "+2"
